@@ -17,6 +17,12 @@ Mail 的做法是把协议层交给开源引擎，界面完全自己写——这
 | 构建 | GitHub Actions `macos-26` | 云端出 **unsigned IPA**，在自己设备上用证书签名安装 |
 | 最低版本 | iOS 26.0 | 解锁 Liquid Glass；SwiftMail 本身只要求 18.0 |
 
+> **依赖为什么要锁 revision 而不是版本号**：SwiftMail 内部把 `swift-nio-imap` 钉在一个
+> commit 上（等上游合入缓冲区大小的修复）。而 SPM 有条硬规则——用版本号引入的包，
+> 不允许再依赖 revision / branch 形式的包，否则报
+> `required using a stable-version but depends on an unstable-version package`。
+> 所以本项目用 `revision: 3b09f6e…`（即 1.18.0 这个 tag 指向的提交）引入，锁死 SHA 依然完全可复现。
+
 ## 本地构建
 
 ```bash

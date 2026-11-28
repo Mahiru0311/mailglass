@@ -26,7 +26,12 @@ settings:
 packages:
   SwiftMail:
     url: https://github.com/Cocoanetics/SwiftMail
-    exactVersion: "1.18.0"
+    # 为什么用 revision 而不是版本号：
+    # SwiftMail 自身把 swift-nio-imap 钉在一个 commit revision 上（等待上游合入
+    # 缓冲区大小的修复）。SPM 有条硬规则——用版本号引入的包，不允许再依赖
+    # revision / branch 形式的包。所以这里只能用 revision 引入。
+    # 3b09f6e 就是 1.18.0 这个 tag 指向的提交，锁死 SHA 依然完全可复现。
+    revision: 3b09f6e7de8273c19fb5c8f296cd2bdecc55c99e
 
 targets:
   Mail:
