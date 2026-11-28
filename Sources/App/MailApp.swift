@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MailglassApp: App {
+struct MailApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()

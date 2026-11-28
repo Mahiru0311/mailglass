@@ -1,11 +1,11 @@
-# Mailglass
+# Mail
 
 一个跑在 iOS 26 上的邮件客户端：一个收件箱收所有邮箱，界面是原生 Liquid Glass。
 
 ## 为什么做这个
 
 手机里装四个邮箱 App 是件很蠢的事。商店里的替代品要么订阅收费，要么只肯连自家的服务器。
-Mailglass 的做法是把协议层交给开源引擎，界面完全自己写——这样"能不能加某个邮箱"取决于协议，而不是取决于厂商。
+Mail 的做法是把协议层交给开源引擎，界面完全自己写——这样"能不能加某个邮箱"取决于协议，而不是取决于厂商。
 
 ## 技术选型
 
@@ -22,7 +22,7 @@ Mailglass 的做法是把协议层交给开源引擎，界面完全自己写—�
 ```bash
 brew install xcodegen
 xcodegen generate
-open Mailglass.xcodeproj
+open Mail.xcodeproj
 ```
 
 ## 云端构建
@@ -32,7 +32,7 @@ open Mailglass.xcodeproj
 1. 选中 runner 上最新的 Xcode
 2. `xcodegen generate` 生成工程
 3. `xcodebuild` 关闭签名编译 Release
-4. 打包成 `Mailglass-unsigned.ipa`
+4. 打包成 `Mail-unsigned.ipa`
 5. 作为 artifact 上传，保留 14 天
 
 下载 IPA 后用你自己的证书签名安装即可。仓库里不放任何签名密钥。

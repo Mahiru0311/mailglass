@@ -55,8 +55,8 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild \
-            -project Mailglass.xcodeproj \
-            -scheme Mailglass \
+            -project Mail.xcodeproj \
+            -scheme Mail \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
@@ -79,16 +79,16 @@ jobs:
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP" out/Payload/
           cd out
-          zip -qry Mailglass-unsigned.ipa Payload
-          ls -lh Mailglass-unsigned.ipa
+          zip -qry Mail-unsigned.ipa Payload
+          ls -lh Mail-unsigned.ipa
           echo "### 构建产物" >> "$GITHUB_STEP_SUMMARY"
-          du -h Mailglass-unsigned.ipa | awk '{print "- IPA 体积: " $1}' >> "$GITHUB_STEP_SUMMARY"
+          du -h Mail-unsigned.ipa | awk '{print "- IPA 体积: " $1}' >> "$GITHUB_STEP_SUMMARY"
           xcodebuild -version | head -1 | awk '{print "- 工具链: " $0}' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Mailglass-unsigned-ipa
-          path: out/Mailglass-unsigned.ipa
+          name: Mail-unsigned-ipa
+          path: out/Mail-unsigned.ipa
           retention-days: 14
           if-no-files-found: error

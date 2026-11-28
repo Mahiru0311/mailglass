@@ -12,16 +12,16 @@ enum SampleData {
                 account: .gmail,
                 sender: "GitHub",
                 senderAddress: "noreply@github.com",
-                subject: "[mailglass] Build #1 已通过",
+                subject: "[Mail] Build #1 已通过",
                 preview: "你的工作流 Build 已在 macos-26 上成功运行，耗时 4 分 12 秒。",
                 body: """
                 你好 Mahiru，
 
-                mailglass 的构建工作流 Build 已成功运行。
+                Mail 的构建工作流 Build 已成功运行。
 
                 运行环境：macos-26
                 工具链：Xcode 26
-                产物：Mailglass-unsigned-ipa
+                产物：Mail-unsigned-ipa
 
                 你现在可以下载这个 IPA，用你自己的证书签名后安装到设备上。
 
