@@ -34,6 +34,9 @@ final class ProgressiveBlurUIView: UIView {
     private let blurView = UIVisualEffectView(effect: nil)
     private let maskLayer = CAGradientLayer()
     private var fadeHeight: CGFloat = 48
+    /// `UIBlurEffect` 不暴露 `style`，只能自己记住上次用的是哪一档，
+    /// 避免每次 update 都重设 effect（那会让材质重新淡入一次）。
+    private var currentStyle: UIBlurEffect.Style?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -66,7 +69,8 @@ final class ProgressiveBlurUIView: UIView {
             self.fadeHeight = fadeHeight
             setNeedsLayout()
         }
-        if (blurView.effect as? UIBlurEffect)?.style != style {
+        if currentStyle != style {
+            currentStyle = style
             blurView.effect = UIBlurEffect(style: style)
         }
     }
