@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MessageDetailView: View {
     @Environment(MailStore.self) private var store
+    @Environment(ChromeState.self) private var chrome: ChromeState?
     @Environment(\.dismiss) private var dismiss
 
     let messageID: UUID
@@ -20,8 +21,13 @@ struct MessageDetailView: View {
         }
         .background { CanvasBackground() }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .onAppear {
             store.markRead(messageID)
+            chrome?.isImmersive = true
+        }
+        .onDisappear {
+            chrome?.isImmersive = false
         }
     }
 
@@ -32,6 +38,7 @@ struct MessageDetailView: View {
 
                 Text(message.subject)
                     .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .tracking(-0.2)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(message.body)
@@ -52,7 +59,9 @@ struct MessageDetailView: View {
             }
             .padding(.horizontal, Theme.Spacing.page)
             .padding(.top, 8)
+            .padding(.bottom, 12)
         }
+        .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom) {
             actionBar(for: message)
         }
@@ -64,11 +73,7 @@ struct MessageDetailView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 12) {
-                    InitialBadge(
-                        text: message.initial,
-                        tint: message.account.tint,
-                        size: 44
-                    )
+                    MonogramAvatar(sender: message.sender, size: 44)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(message.sender)
@@ -80,16 +85,21 @@ struct MessageDetailView: View {
 
                     Spacer(minLength: 0)
 
-                    Image(systemName: message.account.symbol)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.tertiary)
+                    SymbolBadge(
+                        symbol: message.account.symbol,
+                        colors: message.account.badgeColors,
+                        size: 26
+                    )
                 }
 
                 HairLine()
 
                 VStack(alignment: .leading, spacing: 5) {
                     detailRow(label: "收件时间", value: message.fullDateLabel)
-                    detailRow(label: "收件人", value: "mahiru@\(message.account.imapHost.replacingOccurrences(of: "imap.", with: ""))")
+                    detailRow(
+                        label: "收件人",
+                        value: "mahiru@\(message.account.imapHost.replacingOccurrences(of: "imap.", with: ""))"
+                    )
                     detailRow(label: "所属文件夹", value: message.folder.title)
                 }
             }
@@ -118,14 +128,11 @@ struct MessageDetailView: View {
 
             ForEach(0..<message.attachmentCount, id: \.self) { index in
                 HStack(spacing: 11) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(Theme.accent.opacity(0.12))
-                        Image(systemName: index == 0 ? "doc.text.fill" : "photo.fill")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(Theme.accent)
-                    }
-                    .frame(width: 36, height: 36)
+                    SymbolBadge(
+                        symbol: index == 0 ? "doc.text.fill" : "photo.fill",
+                        colors: [Theme.accent, Theme.accentDeep],
+                        size: 36
+                    )
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(index == 0 ? "问题清单.pdf" : "截图 2026-11-26.png")
@@ -173,7 +180,7 @@ struct MessageDetailView: View {
         .padding(13)
         .background {
             RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous)
-                .fill(Theme.accent.opacity(0.07))
+                .fill(Theme.accentWash)
         }
     }
 
@@ -193,12 +200,13 @@ struct MessageDetailView: View {
             } label: {
                 Image(systemName: message.isFlagged ? "star.fill" : "star")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(message.isFlagged ? .orange : .secondary)
+                    .foregroundStyle(message.isFlagged ? Theme.signal : Color.secondary)
                     .frame(width: 40, height: 38)
                     .symbolEffect(.bounce, value: message.isFlagged)
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
+            .accessibilityLabel(message.isFlagged ? "取消星标" : "加星标")
 
             Button {
                 withAnimation(Theme.Motion.spring) {
@@ -213,6 +221,7 @@ struct MessageDetailView: View {
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
+            .accessibilityLabel("归档")
 
             Button {
                 withAnimation(Theme.Motion.spring) {
@@ -227,6 +236,7 @@ struct MessageDetailView: View {
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
+            .accessibilityLabel("删除")
         }
         .padding(.horizontal, Theme.Spacing.page)
         .padding(.vertical, 8)
@@ -238,6 +248,7 @@ struct MessageDetailView: View {
         } label: {
             Label(label, systemImage: symbol)
                 .font(.footnote.weight(.medium))
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 9)
         }
@@ -246,10 +257,12 @@ struct MessageDetailView: View {
     }
 
     private var missingState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "envelope.badge.shield.half.filled")
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.tertiary)
+        VStack(spacing: 12) {
+            SymbolBadge(
+                symbol: "envelope.badge.shield.half.filled",
+                colors: [Color(red: 0.60, green: 0.62, blue: 0.68), Color(red: 0.42, green: 0.44, blue: 0.50)],
+                size: 52
+            )
             Text("这封邮件已经不在了")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -263,4 +276,5 @@ struct MessageDetailView: View {
         MessageDetailView(messageID: SampleData.inbox[1].id)
     }
     .environment(MailStore())
+    .environment(ChromeState())
 }

@@ -10,23 +10,48 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Theme.Spacing.section) {
-                    accountSection
-                    syncSection
-                    privacySection
-                    aboutSection
-                    engineSection
+            ZStack(alignment: .top) {
+                CanvasBackground()
+
+                ScrollView {
+                    VStack(spacing: Theme.Spacing.section) {
+                        accountSection
+                        syncSection
+                        privacySection
+                        aboutSection
+                        engineSection
+                    }
+                    .padding(.horizontal, Theme.Spacing.page)
+                    .padding(.top, 4)
+                    // 底部必须让出悬浮底栏，"关于"卡片最后一行曾被压住
+                    .padding(.bottom, Theme.Spacing.tabBarClearance + 12)
                 }
-                .padding(.horizontal, Theme.Spacing.page)
-                .padding(.top, 2)
-                .padding(.bottom, 24)
+                .contentMargins(.top, Theme.Metric.headerHeight + 8, for: .scrollContent)
+                .scrollIndicators(.hidden)
+
+                header
+                    .zIndex(1)
             }
-            .background { CanvasBackground() }
-            .navigationTitle("设置")
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAddAccount) {
                 AddAccountView()
             }
+        }
+    }
+
+    // MARK: - 顶栏
+
+    private var header: some View {
+        ProgressiveBlurHeader {
+            HStack {
+                Text("设置")
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .tracking(-0.2)
+                    .foregroundStyle(.primary)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.Spacing.page)
         }
     }
 
@@ -40,7 +65,7 @@ struct SettingsView: View {
                 VStack(spacing: 0) {
                     ForEach(store.accounts, id: \.self) { kind in
                         accountRow(kind)
-                        HairLine().padding(.leading, 52)
+                        HairLine().padding(.leading, 58)
                     }
 
                     Button {
@@ -48,21 +73,21 @@ struct SettingsView: View {
                     } label: {
                         HStack(spacing: 12) {
                             ZStack {
-                                Circle()
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     .fill(Theme.subtleFill)
-                                    .frame(width: 30, height: 30)
+                                    .frame(width: 34, height: 34)
                                 Image(systemName: "plus")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(.secondary)
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Theme.accent)
                             }
 
                             Text("添加账户")
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.ink)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(Theme.accent)
 
                             Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 11)
                         .contentShape(Rectangle())
                     }
@@ -74,7 +99,7 @@ struct SettingsView: View {
 
     private func accountRow(_ kind: AccountKind) -> some View {
         HStack(spacing: 12) {
-            InitialBadge(text: kind.mark, tint: kind.tint, size: 30)
+            SymbolBadge(symbol: kind.symbol, colors: kind.badgeColors, size: 34)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(kind.displayName)
@@ -90,7 +115,7 @@ struct SettingsView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.vertical, 11)
     }
 
@@ -178,7 +203,7 @@ struct SettingsView: View {
             Spacer(minLength: 8)
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .tint(Theme.ink)
+                .tint(Theme.accent)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)

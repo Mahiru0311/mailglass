@@ -109,15 +109,7 @@ struct AddAccountView: View {
                         stage = .detecting
                     }
                 } label: {
-                    Text("下一步")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background {
-                            RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous)
-                                .fill(canContinue ? Theme.accent : Color.gray.opacity(0.3))
-                        }
+                    PrimaryButtonLabel(title: "下一步", enabled: canContinue)
                 }
                 .buttonStyle(PressableButtonStyle(scale: 0.98))
                 .disabled(!canContinue)
@@ -126,7 +118,9 @@ struct AddAccountView: View {
             }
             .padding(.horizontal, Theme.Spacing.page)
             .padding(.top, 10)
+            .padding(.bottom, 32)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var providerPicker: some View {
@@ -136,34 +130,51 @@ struct AddAccountView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(AccountKind.allCases) { item in
-                        Button {
-                            withAnimation(Theme.Motion.spring) { kind = item }
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: item.symbol)
-                                    .font(.system(size: 11, weight: .semibold))
-                                Text(item.displayName)
-                                    .font(.footnote.weight(.medium))
-                            }
-                            .foregroundStyle(kind == item ? Color.white : Color.primary.opacity(0.7))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background {
-                                Capsule(style: .continuous)
-                                    .fill(kind == item ? Theme.accent : Theme.card)
-                            }
-                            .overlay {
-                                Capsule(style: .continuous)
-                                    .strokeBorder(Theme.cardStroke, lineWidth: kind == item ? 0 : 1)
-                            }
-                        }
-                        .buttonStyle(.plain)
+                        providerChip(item)
                     }
                 }
                 .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
         }
+    }
+
+    private func providerChip(_ item: AccountKind) -> some View {
+        let selected = kind == item
+
+        return Button {
+            withAnimation(Theme.Motion.spring) { kind = item }
+        } label: {
+            HStack(spacing: 7) {
+                SymbolBadge(
+                    symbol: item.symbol,
+                    colors: item.badgeColors,
+                    size: 20,
+                    circular: true
+                )
+
+                Text(item.displayName)
+                    .font(.footnote.weight(.medium))
+                    // 选中态是靛蓝实底，所以前景必须显式钉成纯白。
+                    // 之前这里填的是 .label，深色模式下就是「白底白字」，整颗胶囊消失。
+                    .foregroundStyle(selected ? Theme.onAccent : Color.primary.opacity(0.86))
+            }
+            .padding(.leading, 6)
+            .padding(.trailing, 12)
+            .padding(.vertical, 6)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(selected ? Theme.accent : Theme.card)
+            }
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(
+                        selected ? Color.white.opacity(0.18) : Theme.cardStroke,
+                        lineWidth: selected ? 1 : 1
+                    )
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - 第二步：探测
@@ -185,14 +196,12 @@ struct AddAccountView: View {
                         )
                 }
 
-                ZStack {
-                    Circle()
-                        .fill(kind.tint)
-                    Image(systemName: kind.symbol)
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 66, height: 66)
+                SymbolBadge(
+                    symbol: kind.symbol,
+                    colors: kind.badgeColors,
+                    size: 66,
+                    circular: true
+                )
             }
             .padding(.bottom, 6)
 
@@ -280,6 +289,7 @@ struct AddAccountView: View {
                 Text("\(kind.displayName) · \(address)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
 
             GlassCard(padding: 14) {
@@ -293,20 +303,11 @@ struct AddAccountView: View {
                     kv("同步范围", "最近 30 天 · 仅标题")
                 }
             }
-            .padding(.horizontal, 0)
 
             Button {
                 dismiss()
             } label: {
-                Text("开始使用")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background {
-                        RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous)
-                            .fill(Theme.accent)
-                    }
+                PrimaryButtonLabel(title: "开始使用")
             }
             .buttonStyle(PressableButtonStyle(scale: 0.98))
 

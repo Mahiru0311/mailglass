@@ -5,20 +5,42 @@ struct FoldersView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Theme.Spacing.section) {
-                    folderSection
-                    accountSection
+            ZStack(alignment: .top) {
+                CanvasBackground()
+
+                ScrollView {
+                    VStack(spacing: Theme.Spacing.section) {
+                        folderSection
+                        accountSection
+                    }
+                    .padding(.horizontal, Theme.Spacing.page)
+                    .padding(.top, 4)
+                    .padding(.bottom, Theme.Spacing.tabBarClearance + 12)
                 }
-                .padding(.horizontal, Theme.Spacing.page)
-                .padding(.top, 4)
-                .padding(.bottom, 24)
+                .contentMargins(.top, Theme.Metric.headerHeight + 8, for: .scrollContent)
+                .scrollIndicators(.hidden)
+
+                header
+                    .zIndex(1)
             }
-            .background { CanvasBackground() }
-            .navigationTitle("文件夹")
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: MailFolder.self) { folder in
                 FolderDetailView(folder: folder)
             }
+        }
+    }
+
+    private var header: some View {
+        ProgressiveBlurHeader {
+            HStack {
+                Text("文件夹")
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .tracking(-0.2)
+                    .foregroundStyle(.primary)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.Spacing.page)
         }
     }
 
@@ -36,7 +58,7 @@ struct FoldersView: View {
 
                         if folder != MailFolder.primary.last {
                             HairLine()
-                                .padding(.leading, 56)
+                                .padding(.leading, 58)
                         }
                     }
                 }
@@ -46,14 +68,7 @@ struct FoldersView: View {
 
     private func folderRow(_ folder: MailFolder) -> some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(folderTint(folder).opacity(0.14))
-                Image(systemName: folder.symbol)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(folderTint(folder))
-            }
-            .frame(width: 30, height: 30)
+            SymbolBadge(symbol: folder.symbol, colors: folder.badgeColors, size: 34)
 
             Text(folder.title)
                 .font(.subheadline.weight(.medium))
@@ -78,18 +93,6 @@ struct FoldersView: View {
         .contentShape(Rectangle())
     }
 
-    private func folderTint(_ folder: MailFolder) -> Color {
-        switch folder {
-        case .inbox: return .blue
-        case .flagged: return .orange
-        case .drafts: return .gray
-        case .sent: return .green
-        case .archive: return .indigo
-        case .junk: return .yellow
-        case .trash: return .red
-        }
-    }
-
     private var accountSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "按账户", detail: "\(store.accounts.count) 个")
@@ -97,11 +100,7 @@ struct FoldersView: View {
             ForEach(store.accounts, id: \.self) { kind in
                 GlassCard(padding: 12) {
                     HStack(spacing: 12) {
-                        InitialBadge(
-                            text: kind.mark,
-                            tint: kind.tint,
-                            size: 34
-                        )
+                        SymbolBadge(symbol: kind.symbol, colors: kind.badgeColors, size: 34)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(kind.displayName)
@@ -119,7 +118,7 @@ struct FoldersView: View {
                         if unread > 0 {
                             Text("\(unread)")
                                 .font(.caption2.weight(.bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.onAccent)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
                                 .background {
@@ -147,16 +146,18 @@ struct FolderDetailView: View {
         ScrollView {
             LazyVStack(spacing: Theme.Spacing.row) {
                 if messages.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "tray")
-                            .font(.system(size: 30, weight: .light))
-                            .foregroundStyle(.tertiary)
+                    VStack(spacing: 12) {
+                        SymbolBadge(
+                            symbol: folder.symbol,
+                            colors: folder.badgeColors,
+                            size: 52
+                        )
                         Text("这里还没有邮件")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 80)
+                    .padding(.top, 72)
                 } else {
                     ForEach(messages) { message in
                         NavigationLink(value: message) {
@@ -173,6 +174,7 @@ struct FolderDetailView: View {
         .background { CanvasBackground() }
         .navigationTitle(folder.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .navigationDestination(for: MailMessage.self) { message in
             MessageDetailView(messageID: message.id)
         }

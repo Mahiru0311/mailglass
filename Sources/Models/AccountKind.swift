@@ -2,8 +2,8 @@ import SwiftUI
 
 /// 邮箱服务商类型。
 ///
-/// 视觉上不再用渐变圆。真实的品牌标识是**平的**，渐变会让它看起来像模板生成的图标。
-/// 这里给每个服务商一个低饱和的品牌色，只用在头像底和图标上。
+/// 这里只保留**语义**（名字、协议主机、是否需要授权码）。
+/// 视觉全部下放到 `GlassKit` 里的 `badgeColors`——模型层不该知道什么是渐变。
 enum AccountKind: String, CaseIterable, Identifiable, Sendable {
     case gmail
     case outlook
@@ -25,19 +25,7 @@ enum AccountKind: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// 头像上的字。
-    var mark: String {
-        switch self {
-        case .gmail: return "M"
-        case .outlook: return "O"
-        case .icloud: return "i"
-        case .qq: return "Q"
-        case .netease: return "网"
-        case .custom: return "@"
-        }
-    }
-
-    /// 账户在列表里用的图标。
+    /// 账户徽章上的语义图标（信封 / 云朵 / 气泡 …）。
     var symbol: String {
         switch self {
         case .gmail: return "envelope.fill"
@@ -49,17 +37,6 @@ enum AccountKind: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// 品牌色：取真实品牌色再降一档饱和，不做渐变。
-    var tint: Color {
-        switch self {
-        case .gmail: return Color(red: 0.75, green: 0.26, blue: 0.22)
-        case .outlook: return Color(red: 0.16, green: 0.42, blue: 0.68)
-        case .icloud: return Color(red: 0.28, green: 0.54, blue: 0.77)
-        case .qq: return Color(red: 0.17, green: 0.49, blue: 0.72)
-        case .netease: return Color(red: 0.71, green: 0.27, blue: 0.24)
-        case .custom: return Color(red: 0.42, green: 0.44, blue: 0.48)
-        }
-    }
 
     /// 预设的 IMAP 主机。
     var imapHost: String {

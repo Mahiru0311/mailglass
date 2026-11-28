@@ -5,22 +5,19 @@ struct MessageRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            InitialBadge(
-                text: message.initial,
-                tint: message.account.tint,
-                size: 38
-            )
+            MonogramAvatar(sender: message.sender, size: 40)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(message.sender)
-                        .font(.subheadline.weight(message.isUnread ? .bold : .medium))
+                        .font(.subheadline.weight(message.isUnread ? .semibold : .regular))
+                        .foregroundStyle(message.isUnread ? Color.primary : Color.primary.opacity(0.82))
                         .lineLimit(1)
 
                     if message.isFlagged {
                         Image(systemName: "star.fill")
                             .font(.system(size: 9))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Theme.signal)
                             .transition(.scale.combined(with: .opacity))
                     }
 
@@ -28,12 +25,12 @@ struct MessageRow: View {
 
                     Text(message.timeLabel)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.tertiary)
                         .monospacedDigit()
                 }
 
                 Text(message.subject)
-                    .font(.subheadline.weight(message.isUnread ? .semibold : .regular))
+                    .font(.subheadline.weight(message.isUnread ? .medium : .regular))
                     .foregroundStyle(message.isUnread ? Color.primary : Color.secondary)
                     .lineLimit(1)
 
@@ -48,13 +45,14 @@ struct MessageRow: View {
 
                     trailingBadges
                 }
+                .padding(.top, 1)
             }
 
             if message.isUnread {
                 Circle()
                     .fill(Theme.signal)
                     .frame(width: 7, height: 7)
-                    .padding(.top, 7)
+                    .padding(.top, 6)
                     .transition(.scale.combined(with: .opacity))
             }
         }

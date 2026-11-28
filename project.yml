@@ -33,13 +33,6 @@ packages:
     # 3b09f6e 就是 1.18.0 这个 tag 指向的提交，锁死 SHA 依然完全可复现。
     revision: 3b09f6e7de8273c19fb5c8f296cd2bdecc55c99e
 
-  FabBar:
-    # 社区项目：iOS 26 液态玻璃底栏 + 悬浮主操作按钮的忠实复刻。
-    # MIT，无传递依赖。内部用 UISegmentedControl 承载玻璃的按压回弹，
-    # 因为 SwiftUI 的 .glassEffect() 在触摸交互时会掉帧。
-    url: https://github.com/ryanashcraft/FabBar
-    exactVersion: "1.1.0"
-
 targets:
   Mail:
     type: application
@@ -51,8 +44,6 @@ targets:
     dependencies:
       - package: SwiftMail
         product: SwiftMail
-      - package: FabBar
-        product: FabBar
     info:
       path: Support/Info.plist
       properties:

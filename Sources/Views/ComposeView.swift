@@ -19,6 +19,14 @@ struct ComposeView: View {
         !recipient.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    private var sendFill: LinearGradient {
+        LinearGradient(
+            colors: [Theme.accent, Theme.accentDeep],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -59,12 +67,14 @@ struct ComposeView: View {
                     } label: {
                         Text("发送")
                             .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.white)
+                            // 前景色显式钉死：可发送时是纯白，禁用时是次级灰。
+                            // 之前禁用态是「灰底 + 白字」，深色模式下几乎看不见。
+                            .foregroundStyle(canSend ? Theme.onAccent : Color.secondary)
                             .padding(.horizontal, 15)
                             .padding(.vertical, 7)
                             .background {
                                 Capsule(style: .continuous)
-                                    .fill(canSend ? Theme.accent : Color.gray.opacity(0.35))
+                                    .fill(canSend ? AnyShapeStyle(sendFill) : AnyShapeStyle(Theme.disabledFill))
                             }
                     }
                     .buttonStyle(PressableButtonStyle(scale: 0.94))
@@ -89,7 +99,12 @@ struct ComposeView: View {
             showFromPicker = true
         } label: {
             HStack(spacing: 10) {
-                InitialBadge(text: from.mark, tint: from.tint, size: 28)
+                SymbolBadge(
+                    symbol: from.symbol,
+                    colors: from.badgeColors,
+                    size: 28,
+                    circular: true
+                )
 
                 Text("发件账户")
                     .font(.caption)

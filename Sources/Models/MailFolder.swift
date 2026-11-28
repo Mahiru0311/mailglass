@@ -40,18 +40,6 @@ enum MailFolder: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var tint: String {
-        switch self {
-        case .inbox: return "blue"
-        case .flagged: return "orange"
-        case .drafts: return "gray"
-        case .sent: return "green"
-        case .archive: return "indigo"
-        case .junk: return "yellow"
-        case .trash: return "red"
-        }
-    }
-
     /// 主列表里展示的文件夹（不含归档与垃圾，避免侧栏过长）。
     static var primary: [MailFolder] {
         [.inbox, .flagged, .drafts, .sent, .archive]
