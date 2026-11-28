@@ -1,90 +1,266 @@
 import SwiftUI
 
 struct MessageDetailView: View {
-    let message: MailMessage
+    @Environment(MailStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    let messageID: UUID
+
+    private var message: MailMessage? {
+        store.messages.first { $0.id == messageID }
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
+        Group {
+            if let message = message {
+                content(for: message)
+            } else {
+                missingState
+            }
+        }
+        .background { CanvasBackground() }
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            store.markRead(messageID)
+        }
+    }
 
-                Divider()
-                    .overlay(Color.primary.opacity(0.06))
+    private func content(for message: MailMessage) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                header(for: message)
+
+                Text(message.subject)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(message.body)
                     .font(.body)
                     .lineSpacing(6)
                     .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if message.attachmentCount > 0 {
+                    attachments(for: message)
+                }
+
+                if message.threadCount > 1 {
+                    threadNote(for: message)
+                }
+
+                Color.clear.frame(height: 8)
             }
-            .padding(20)
+            .padding(.horizontal, Theme.Spacing.page)
+            .padding(.top, 8)
         }
-        .background(Theme.canvas.ignoresSafeArea())
-        .navigationTitle(message.subject)
-        .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            actionBar
+            actionBar(for: message)
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: message.account.gradient,
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+    // MARK: - 头部
+
+    private func header(for message: MailMessage) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    InitialBadge(
+                        text: message.initial,
+                        tint: message.account.tint,
+                        size: 44
                     )
-                Text(String(message.sender.prefix(1)))
-                    .font(.headline)
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 44, height: 44)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(message.sender)
-                    .font(.headline)
-                Text(message.senderAddress)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(message.date.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-            }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(message.sender)
+                            .font(.headline)
+                        Text(message.senderAddress)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
 
+                    Spacer(minLength: 0)
+
+                    Image(systemName: message.account.symbol)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                }
+
+                HairLine()
+
+                VStack(alignment: .leading, spacing: 5) {
+                    detailRow(label: "收件时间", value: message.fullDateLabel)
+                    detailRow(label: "收件人", value: "mahiru@\(message.account.imapHost.replacingOccurrences(of: "imap.", with: ""))")
+                    detailRow(label: "所属文件夹", value: message.folder.title)
+                }
+            }
+        }
+    }
+
+    private func detailRow(label: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .frame(width: 62, alignment: .leading)
+            Text(value)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             Spacer(minLength: 0)
         }
     }
 
-    private var actionBar: some View {
+    // MARK: - 附件
+
+    private func attachments(for message: MailMessage) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "附件 \(message.attachmentCount)")
+
+            ForEach(0..<message.attachmentCount, id: \.self) { index in
+                HStack(spacing: 11) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(Theme.accent.opacity(0.12))
+                        Image(systemName: index == 0 ? "doc.text.fill" : "photo.fill")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .frame(width: 36, height: 36)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(index == 0 ? "问题清单.pdf" : "截图 2026-11-26.png")
+                            .font(.footnote.weight(.medium))
+                            .lineLimit(1)
+                        Text(index == 0 ? "312 KB" : "1.4 MB")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 18))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(11)
+                .background {
+                    RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous)
+                        .fill(Theme.card)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous)
+                        .strokeBorder(Theme.cardStroke, lineWidth: 1)
+                }
+            }
+        }
+    }
+
+    // MARK: - 会话提示
+
+    private func threadNote(for message: MailMessage) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.accent)
+            Text("这是 \(message.threadCount) 封往来的第 \(message.threadCount) 封")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Text("查看全部")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Theme.accent)
+        }
+        .padding(13)
+        .background {
+            RoundedRectangle(cornerRadius: Theme.Radius.field, style: .continuous)
+                .fill(Theme.accent.opacity(0.07))
+        }
+    }
+
+    // MARK: - 底部操作条
+
+    private func actionBar(for message: MailMessage) -> some View {
         HStack(spacing: 10) {
-            actionButton(title: "回复", symbol: "arrowshape.turn.up.left.fill")
-            actionButton(title: "转发", symbol: "arrowshape.turn.up.right.fill")
+            actionButton(symbol: "arrowshape.turn.up.left.fill", label: "回复")
+            actionButton(symbol: "arrowshape.turn.up.right.fill", label: "转发")
+
             Spacer(minLength: 0)
-            actionButton(title: "存档", symbol: "archivebox.fill")
+
+            Button {
+                withAnimation(Theme.Motion.spring) {
+                    store.toggleFlag(message.id)
+                }
+            } label: {
+                Image(systemName: message.isFlagged ? "star.fill" : "star")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(message.isFlagged ? .orange : .secondary)
+                    .frame(width: 40, height: 38)
+                    .symbolEffect(.bounce, value: message.isFlagged)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
+
+            Button {
+                withAnimation(Theme.Motion.spring) {
+                    store.archive(message.id)
+                }
+                dismiss()
+            } label: {
+                Image(systemName: "archivebox.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 40, height: 38)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
+
+            Button {
+                withAnimation(Theme.Motion.spring) {
+                    store.moveToTrash(message.id)
+                }
+                dismiss()
+            } label: {
+                Image(systemName: "trash.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.red)
+                    .frame(width: 40, height: 38)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .padding(.horizontal, Theme.Spacing.page)
+        .padding(.vertical, 8)
     }
 
-    private func actionButton(title: String, symbol: String) -> some View {
+    private func actionButton(symbol: String, label: String) -> some View {
         Button {
-            // M3 / M4 接入真正的动作
+            // M4 接入真正的回复 / 转发
         } label: {
-            Label(title, systemImage: symbol)
+            Label(label, systemImage: symbol)
                 .font(.footnote.weight(.medium))
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 13)
                 .padding(.vertical, 9)
-                .glassEffect(.regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+    }
+
+    private var missingState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "envelope.badge.shield.half.filled")
+                .font(.system(size: 30, weight: .light))
+                .foregroundStyle(.tertiary)
+            Text("这封邮件已经不在了")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
 #Preview {
     NavigationStack {
-        MessageDetailView(message: SampleData.messages[1])
+        MessageDetailView(messageID: SampleData.inbox[1].id)
     }
+    .environment(MailStore())
 }

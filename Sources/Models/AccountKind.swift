@@ -2,7 +2,8 @@ import SwiftUI
 
 /// 邮箱服务商类型。
 ///
-/// M2 会为每个 case 补上真实的 IMAP / SMTP 主机与端口配置。
+/// 视觉上不再用渐变圆。真实的品牌标识是**平的**，渐变会让它看起来像模板生成的图标。
+/// 这里给每个服务商一个低饱和的品牌色，只用在头像底和图标上。
 enum AccountKind: String, CaseIterable, Identifiable, Sendable {
     case gmail
     case outlook
@@ -24,6 +25,18 @@ enum AccountKind: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// 头像上的字。
+    var mark: String {
+        switch self {
+        case .gmail: return "M"
+        case .outlook: return "O"
+        case .icloud: return "i"
+        case .qq: return "Q"
+        case .netease: return "网"
+        case .custom: return "@"
+        }
+    }
+
     /// 账户在列表里用的图标。
     var symbol: String {
         switch self {
@@ -36,21 +49,71 @@ enum AccountKind: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// 头像渐变色。
-    var gradient: [Color] {
+    /// 品牌色：取真实品牌色再降一档饱和，不做渐变。
+    var tint: Color {
         switch self {
-        case .gmail:
-            return [Color(red: 0.93, green: 0.38, blue: 0.33), Color(red: 0.82, green: 0.22, blue: 0.20)]
-        case .outlook:
-            return [Color(red: 0.22, green: 0.51, blue: 0.94), Color(red: 0.11, green: 0.36, blue: 0.78)]
-        case .icloud:
-            return [Color(red: 0.36, green: 0.72, blue: 0.98), Color(red: 0.20, green: 0.52, blue: 0.92)]
-        case .qq:
-            return [Color(red: 0.30, green: 0.78, blue: 0.62), Color(red: 0.10, green: 0.60, blue: 0.46)]
-        case .netease:
-            return [Color(red: 0.96, green: 0.52, blue: 0.35), Color(red: 0.86, green: 0.32, blue: 0.22)]
-        case .custom:
-            return [Color(red: 0.56, green: 0.56, blue: 0.64), Color(red: 0.38, green: 0.38, blue: 0.46)]
+        case .gmail: return Color(red: 0.75, green: 0.26, blue: 0.22)
+        case .outlook: return Color(red: 0.16, green: 0.42, blue: 0.68)
+        case .icloud: return Color(red: 0.28, green: 0.54, blue: 0.77)
+        case .qq: return Color(red: 0.17, green: 0.49, blue: 0.72)
+        case .netease: return Color(red: 0.71, green: 0.27, blue: 0.24)
+        case .custom: return Color(red: 0.42, green: 0.44, blue: 0.48)
         }
+    }
+
+    /// 预设的 IMAP 主机。
+    var imapHost: String {
+        switch self {
+        case .gmail: return "imap.gmail.com"
+        case .outlook: return "outlook.office365.com"
+        case .icloud: return "imap.mail.me.com"
+        case .qq: return "imap.qq.com"
+        case .netease: return "imap.163.com"
+        case .custom: return "imap.example.com"
+        }
+    }
+
+    /// 预设的 SMTP 主机。
+    var smtpHost: String {
+        switch self {
+        case .gmail: return "smtp.gmail.com"
+        case .outlook: return "smtp.office365.com"
+        case .icloud: return "smtp.mail.me.com"
+        case .qq: return "smtp.qq.com"
+        case .netease: return "smtp.163.com"
+        case .custom: return "smtp.example.com"
+        }
+    }
+
+    /// 是否需要「授权码」而不是登录密码。
+    var requiresAppPassword: Bool {
+        switch self {
+        case .qq, .netease: return true
+        default: return false
+        }
+    }
+
+    /// 域名后缀，用于根据邮箱地址反推服务商。
+    var domains: [String] {
+        switch self {
+        case .gmail: return ["gmail.com", "googlemail.com"]
+        case .outlook: return ["outlook.com", "hotmail.com", "live.com", "msn.com"]
+        case .icloud: return ["icloud.com", "me.com", "mac.com"]
+        case .qq: return ["qq.com", "foxmail.com"]
+        case .netease: return ["163.com", "126.com", "yeah.net"]
+        case .custom: return []
+        }
+    }
+
+    /// 根据邮箱地址猜服务商。猜不中就是自定义。
+    static func detect(from address: String) -> AccountKind {
+        let lower = address.lowercased()
+        guard let domain = lower.split(separator: "@").last.map(String.init) else {
+            return .custom
+        }
+        for kind in AccountKind.allCases where kind.domains.contains(domain) {
+            return kind
+        }
+        return .custom
     }
 }

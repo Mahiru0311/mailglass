@@ -5,7 +5,11 @@ struct MessageRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            avatar
+            InitialBadge(
+                text: message.initial,
+                tint: message.account.tint,
+                size: 38
+            )
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -17,6 +21,7 @@ struct MessageRow: View {
                         Image(systemName: "star.fill")
                             .font(.system(size: 9))
                             .foregroundStyle(.orange)
+                            .transition(.scale.combined(with: .opacity))
                     }
 
                     Spacer(minLength: 6)
@@ -29,60 +34,73 @@ struct MessageRow: View {
 
                 Text(message.subject)
                     .font(.subheadline.weight(message.isUnread ? .semibold : .regular))
-                    .foregroundStyle(message.isUnread ? .primary : .secondary)
+                    .foregroundStyle(message.isUnread ? Color.primary : Color.secondary)
                     .lineLimit(1)
 
-                Text(message.preview)
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                HStack(alignment: .top, spacing: 6) {
+                    Text(message.preview)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    Spacer(minLength: 0)
+
+                    trailingBadges
+                }
             }
 
             if message.isUnread {
                 Circle()
-                    .fill(Theme.unread)
+                    .fill(Theme.signal)
                     .frame(width: 7, height: 7)
                     .padding(.top, 7)
+                    .transition(.scale.combined(with: .opacity))
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
                 .fill(Theme.card)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.05), lineWidth: 1)
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .strokeBorder(Theme.cardStroke, lineWidth: 1)
         }
-        .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        .animation(Theme.Motion.spring, value: message.isFlagged)
+        .animation(Theme.Motion.spring, value: message.isUnread)
     }
 
-    private var avatar: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: message.account.gradient,
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+    @ViewBuilder
+    private var trailingBadges: some View {
+        HStack(spacing: 5) {
+            if message.threadCount > 1 {
+                TinyTag(
+                    text: "\(message.threadCount)",
+                    symbol: "bubble.left.and.bubble.right.fill",
+                    tint: Theme.signal
                 )
-            Image(systemName: message.account.symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
+            }
+            if message.attachmentCount > 0 {
+                Image(systemName: "paperclip")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+            }
         }
-        .frame(width: 38, height: 38)
+        .padding(.top, 1)
     }
 }
 
 #Preview {
-    VStack(spacing: 10) {
-        ForEach(SampleData.messages.prefix(3)) { message in
-            MessageRow(message: message)
+    ScrollView {
+        VStack(spacing: 10) {
+            ForEach(SampleData.inbox.prefix(4)) { message in
+                MessageRow(message: message)
+            }
         }
+        .padding()
     }
-    .padding()
     .background(Theme.canvas)
 }
