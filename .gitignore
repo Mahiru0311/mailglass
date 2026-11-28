@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# XcodeGen 生成的产物（工程文件不入库，避免冲突）
+*.xcodeproj/
+*.xcworkspace/
+Support/Info.plist
+
+# 构建产物
+build/
+DerivedData/
+out/
+*.ipa
+*.dSYM
+
+# SwiftPM
+.swiftpm/
+
+# 本地机密（永远不要提交）
+.env
+Secrets.xcconfig
+*.p12
+*.mobileprovision
