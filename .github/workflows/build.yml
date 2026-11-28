@@ -70,20 +70,35 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)"
+          APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)"
           if [ -z "$APP" ]; then
             echo "::error::找不到 .app 产物"
             exit 1
           fi
           echo "App: $APP"
+
           rm -rf out && mkdir -p out/Payload
           cp -R "$APP" out/Payload/
           cd out
           zip -qry Mail-unsigned.ipa Payload
           ls -lh Mail-unsigned.ipa
-          echo "### 构建产物" >> "$GITHUB_STEP_SUMMARY"
-          du -h Mail-unsigned.ipa | awk '{print "- IPA 体积: " $1}' >> "$GITHUB_STEP_SUMMARY"
-          xcodebuild -version | head -1 | awk '{print "- 工具链: " $0}' >> "$GITHUB_STEP_SUMMARY"
+
+          # 注意：这里刻意不用 `xcodebuild -version | head -1`。
+          # head 读一行就关管道，xcodebuild 后续写入会吃到 SIGPIPE 抛
+          # NSFileHandleOperationException，配合 set -o pipefail 会把整步判死。
+          XCVER="$(xcodebuild -version | awk 'NR==1{print}')"
+          SDKS="$(xcrun --sdk iphoneos --show-sdk-version)"
+          SIZE="$(du -h Mail-unsigned.ipa | awk '{print $1}')"
+
+          {
+            echo "### 构建产物"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| IPA 体积 | $SIZE |"
+            echo "| 工具链 | $XCVER |"
+            echo "| iOS SDK | $SDKS |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
